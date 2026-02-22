@@ -38,10 +38,8 @@ import {
 import { IdeClient } from '../ide/ide-client.js';
 import { FixLLMEditWithInstruction } from '../utils/llm-edit-fixer.js';
 import { safeLiteralReplace, detectLineEnding } from '../utils/textUtils.js';
-import { EditStrategyEvent } from '../telemetry/types.js';
-import { logEditStrategy } from '../telemetry/loggers.js';
-import { EditCorrectionEvent } from '../telemetry/types.js';
-import { logEditCorrectionEvent } from '../telemetry/loggers.js';
+import { EditStrategyEvent , EditCorrectionEvent } from '../telemetry/types.js';
+import { logEditStrategy , logEditCorrectionEvent } from '../telemetry/loggers.js';
 
 import { correctPath } from '../utils/pathCorrector.js';
 import {
@@ -137,6 +135,14 @@ async function calculateExactReplacement(
 
   const exactOccurrences = normalizedCode.split(normalizedSearch).length - 1;
   if (exactOccurrences > 0) {
+    if (exactOccurrences > (params.expected_replacements ?? 1)) {
+      return {
+        newContent: currentContent, // file unchanged
+        occurrences: exactOccurrences, // caller sees mismatch
+        finalOldString: normalizedSearch,
+        finalNewString: normalizedReplace,
+      };
+    }
     let modifiedCode = safeLiteralReplace(
       normalizedCode,
       normalizedSearch,
